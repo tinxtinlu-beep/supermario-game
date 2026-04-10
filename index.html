@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Super Mario Vocabulary Battle</title>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+<style>
+body { margin:0; font-family:'Press Start 2P', cursive; display:flex; height:100vh; overflow:hidden; background:#000; }
+.team { flex:1; padding:10px; box-sizing:border-box; position:relative; }
+#mario { background:linear-gradient(#ff4d4d,#b30000); }
+#luigi { background:linear-gradient(#4CAF50,#1b5e20); }
+h2 { text-align:center; color:white; font-size:14px; }
+.question { color:white; text-align:center; font-size:12px; margin:10px; min-height:50px; }
+.choices { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+.choice {
+  background:#fff; padding:15px; text-align:center; border-radius:12px;
+  font-size:12px; cursor:pointer; transition:0.2s;
+  box-shadow:0 4px #999;
+}
+.choice:active { transform:translateY(4px); box-shadow:0 0 #666; }
+.score, .timer { color:white; text-align:center; font-size:12px; margin:5px; }
+.timer { color:yellow; }
+.overlay {
+  position:absolute; top:0; left:0; right:0; bottom:0;
+  display:flex; align-items:center; justify-content:center;
+  font-size:40px; pointer-events:none;
+}
+.win { color:gold; animation:pop 0.5s ease; }
+@keyframes pop { from{transform:scale(0);} to{transform:scale(1);} }
+</style>
+</head>
+<body>
+
+<div id="mario" class="team">
+<h2>Mario 🍄</h2>
+<div class="score">Score: <span id="score1">0</span></div>
+<div class="timer" id="timer1">10</div>
+<div class="question" id="q1"></div>
+<div class="choices" id="c1"></div>
+<div class="overlay" id="overlay1"></div>
+</div>
+
+<div id="luigi" class="team">
+<h2>Luigi 🌿</h2>
+<div class="score">Score: <span id="score2">0</span></div>
+<div class="timer" id="timer2">10</div>
+<div class="question" id="q2"></div>
+<div class="choices" id="c2"></div>
+<div class="overlay" id="overlay2"></div>
+</div>
+
+<!-- Sounds -->
+<audio id="coin" src="https://actions.google.com/sounds/v1/cartoon/clang_and_wobble.ogg"></audio>
+<audio id="bomb" src="https://actions.google.com/sounds/v1/explosions/explosion.ogg"></audio>
+<audio id="tick" src="https://actions.google.com/sounds/v1/alarms/beep_short.ogg"></audio>
+<audio id="bgm" src="https://actions.google.com/sounds/v1/ambiences/arcade_game.ogg" loop></audio>
+
+<script>
+const questions = [
+ {q:"A person who fixes cars is a ____.", a:"mechanic"},
+ {q:"A person who builds houses is a ____.", a:"builder"},
+ {q:"A person who designs machines is an ____.", a:"engineer"},
+ {q:"A person who grows crops is a ____.", a:"farmer"},
+ {q:"A person working in a factory is a ____.", a:"factory worker"},
+ {q:"A person working at a desk is an ____.", a:"office worker"},
+ {q:"A person who takes money in a shop is a ____.", a:"cashier"},
+ {q:"A person who writes code is a ____.", a:"computer programmer"},
+ {q:"A man who serves food is a ____.", a:"waiter"},
+ {q:"A woman who serves food is a ____.", a:"waitress"},
+ {q:"A person who studies science is a ____.", a:"scientist"},
+ {q:"Animals live and grow on a ____.", a:"farm"},
+ {q:"Goods are made in a ____.", a:"factory"},
+ {q:"People work at desks in an ____.", a:"office"},
+ {q:"You buy things in a ____.", a:"shop"},
+ {q:"Cars are fixed in a ____.", a:"garage"},
+ {q:"Doctors work in a ____.", a:"clinic"},
+ {q:"A person who plays music is a ____.", a:"musician"},
+ {q:"A person who acts in movies is an ____.", a:"actor"},
+ {q:"A person who paints is an ____.", a:"artist"},
+ {q:"A person who plays sports is an ____.", a:"athlete"},
+ {q:"A person who helps passengers on planes is a ____.", a:"flight attendant"},
+ {q:"A person who fixes teeth is a ____.", a:"dentist"},
+ {q:"A person who writes books is a ____.", a:"writer"},
+ {q:"A person who takes photos is a ____.", a:"photographer"}
+];
+
+function randomChoices(correct) {
+  let arr=[correct];
+  while(arr.length<4){
+    let w = questions[Math.floor(Math.random()*questions.length)].a;
+    if(!arr.includes(w)) arr.push(w);
+  }
+  return arr.sort(()=>Math.random()-0.5);
+}
+
+let score1=0, score2=0;
+let round=0, question=0;
+let time=10;
+
+function loadQuestion(team){
+  let q = questions[Math.floor(Math.random()*questions.length)];
+  let choices = randomChoices(q.a);
+
+  let qEl = document.getElementById(team==='mario'?'q1':'q2');
+  let cEl = document.getElementById(team==='mario'?'c1':'c2');
+  let overlay = document.getElementById(team==='mario'?'overlay1':'overlay2');
+
+  qEl.innerText = q.q;
+  cEl.innerHTML='';
+  overlay.innerHTML='';
+
+  choices.forEach(choice=>{
+    let div=document.createElement('div');
+    div.className='choice';
+    div.innerText=choice;
+
+    div.onclick=()=>{
+      if(choice===q.a){
+        div.innerText="🪙";
+        document.getElementById('coin').play();
+        overlay.innerHTML="+1";
+        overlay.className="overlay win";
+        if(team==='mario'){ score1++; score1El.innerText=score1; }
+        else { score2++; score2El.innerText=score2; }
+      } else {
+        div.innerText="💣";
+        document.getElementById('bomb').play();
+        overlay.innerHTML="💥";
+      }
+      setTimeout(nextQuestion,800);
+    };
+
+    cEl.appendChild(div);
+  });
+}
+
+function countdown(){
+  document.getElementById('timer1').innerText=time;
+  document.getElementById('timer2').innerText=time;
+  document.getElementById('tick').play();
+  if(time<=0){ nextQuestion(); time=10; }
+  else time--;
+}
+
+function nextQuestion(){
+  question++;
+  if(question>=5){ round++; question=0; }
+  if(round>=12){
+    let winner = score1>score2?"Mario Wins! 🍄":score2>score1?"Luigi Wins! 🌿":"Draw!";
+    alert(winner+"\nFinal Score:\nMario: "+score1+" Luigi: "+score2);
+    location.reload();
+  }
+  loadQuestion('mario');
+  loadQuestion('luigi');
+}
+
+const score1El=document.getElementById('score1');
+const score2El=document.getElementById('score2');
+
+document.body.addEventListener('click',()=>{
+  document.getElementById('bgm').play();
+},{once:true});
+
+setInterval(countdown,1000);
+nextQuestion();
+</script>
+
+</body>
+</html>
